@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synthetic Division Calculator</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #1e293b;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            padding: 2rem;
+            margin: 0;
+        }
+
+        .calculator-card {
+            background: var(--surface);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+            width: 100%;
+            max-width: 600px;
+        }
+
+        h2 { margin-top: 0; }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label { font-weight: 600; font-size: 0.9rem; }
+
+        input {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: opacity 0.2s;
+        }
+
+        button:hover { opacity: 0.9; }
+
+        /* Synthetic Division Grid Styles */
+        .result-container {
+            margin-top: 2rem;
+            display: none; /* Hidden until calculated */
+        }
+
+        .division-grid {
+            display: grid;
+            gap: 0.5rem;
+            font-family: monospace;
+            font-size: 1.2rem;
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .grid-row {
+            display: contents;
+        }
+
+        .cell { padding: 0.5rem; }
+        
+        .root-cell {
+            border-right: 2px solid var(--text);
+            border-bottom: 2px solid var(--text);
+            font-weight: bold;
+        }
+
+        .bottom-cell {
+            border-top: 2px solid var(--text);
+            font-weight: bold;
+        }
+
+        .remainder {
+            color: #dc2626; /* Red to highlight remainder */
+        }
+
+        .polynomial-result {
+            background: var(--bg);
+            padding: 1rem;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-card">
+        <h2>Synthetic Division</h2>
+        
+        <div class="input-group">
+            <label for="coeffs">Polynomial Coefficients (comma separated)</label>
+            <input type="text" id="coeffs" placeholder="e.g., 1, -2, -5, 6" value="1, -2, -5, 6">
+        </div>
+
+        <div class="input-group">
+            <label for="root">Divisor Root (the 'a' in x - a)</label>
+            <input type="number" id="root" placeholder="e.g., 1" value="1">
+        </div>
+
+        <button onclick="calculate()">Calculate</button>
+
+        <div id="resultArea" class="result-container">
+            <div id="gridContainer" class="division-grid"></div>
+            <div id="polynomialOutput" class="polynomial-result"></div>
+        </div>
+    </div>
+
+    <script>
+        function calculate() {
+            // 1. Grab values from the inputs
+            const coeffsStr = document.getElementById('coeffs').value;
+            const root = parseFloat(document.getElementById('root').value);
+
+            // 2. Convert comma-separated string into an array of numbers
+            const topRow = coeffsStr.split(',').map(num => parseFloat(num.trim()));
+
+            if (topRow.some(isNaN) || isNaN(root)) {
+                alert("Please enter valid numbers only.");
+                return;
+            }
+
+            // 3. Set up our calculation arrays
+            const middleRow = ['']; // First column has nothing to add
+            const bottomRow = [topRow[0]]; // First coefficient drops straight down
+
+            // 4. The Multiply-and-Add Loop
+            for (let i = 1; i < topRow.length; i++) {
+                // Multiply previous bottom number by the root
+                const multipliedValue = bottomRow[i - 1] * root;
+                middleRow.push(multipliedValue);
+                
+                // Add top number and multiplied value to get new bottom number
+                bottomRow.push(topRow[i] + multipliedValue);
+            }
+
+            renderGrid(root, topRow, middleRow, bottomRow);
+            renderPolynomial(bottomRow);
+            
+            // Show the result container
+            document.getElementById('resultArea').style.display = 'block';
+        }
+
+        function renderGrid(root, topRow, middleRow, bottomRow) {
+            const grid = document.getElementById('gridContainer');
+            grid.style.gridTemplateColumns = `auto repeat(${topRow.length}, 1fr)`;
+            grid.innerHTML = '';
+
+            // Render Top Row
+            grid.innerHTML += `<div class="cell root-cell">${root}</div>`;
+            topRow.forEach(val => grid.innerHTML += `<div class="cell">${val}</div>`);
+
+            // Render Middle Row
+            grid.innerHTML += `<div class="cell"></div>`; // Empty space under root
+            middleRow.forEach(val => grid.innerHTML += `<div class="cell">${val}</div>`);
+
+            // Render Bottom Row
+            grid.innerHTML += `<div class="cell"></div>`; // Empty space under root
+            bottomRow.forEach((val, index) => {
+                // Highlight the very last number as the remainder
+                const isRemainder = index === bottomRow.length - 1;
+                const cellClass = isRemainder ? "cell bottom-cell remainder" : "cell bottom-cell";
+                grid.innerHTML += `<div class="${cellClass}">${val}</div>`;
+            });
+        }
+
+        function renderPolynomial(bottomRow) {
+            const remainder = bottomRow.pop(); // Remove and store remainder
+            let polyString = "";
+            let degree = bottomRow.length - 1;
+
+            if (bottomRow.length === 0) {
+                polyString = "0";
+            } else {
+                // Build the polynomial string
+                bottomRow.forEach((coeff, index) => {
+                    if (coeff === 0) {
+                        degree--;
+                        return; // Skip zero coefficients
+                    }
+
+                    // Handle signs for formatting
+                    if (index > 0 && coeff > 0) polyString += " + ";
+                    if (coeff < 0 && index > 0) polyString += " - ";
+                    if (coeff < 0 && index === 0) polyString += "-";
+                    
+                    const absCoeff = Math.abs(coeff);
+                    
+                    // Don't show '1' if there's an 'x', unless it's the constant term
+                    if (absCoeff !== 1 || degree === 0) {
+                        polyString += absCoeff;
+                    }
+
+                    if (degree > 0) {
+                        polyString += "x";
+                        if (degree > 1) polyString += `<sup>${degree}</sup>`;
+                    }
+                    degree--;
+                });
+            }
+
+            let finalOutput = `Quotient: ${polyString} <br> Remainder: ${remainder}`;
+            document.getElementById('polynomialOutput').innerHTML = finalOutput;
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>Synthetic Division — Step by Step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================= TOKENS ============================= */
+:root{
+  --bg:#eef2f7;
+  --bg-blob-1: rgba(43,89,255,.10);
+  --bg-blob-2: rgba(255,183,3,.10);
+  --grid-line: rgba(43,89,255,.07);
+  --surface:#ffffff;
+  --surface-2:#f6f8fc;
+  --border:#dbe3ee;
+  --ink:#161f2e;
+  --ink-soft:#5b6b82;
+  --ink-faint:#94a3b8;
+  --accent:#2b59ff;
+  --accent-ink:#ffffff;
+  --accent-soft:#e8edff;
+  --mark:#ffb703;
+  --remainder:#d7263d;
+  --remainder-soft:#fdeaec;
+  --success:#0f9d58;
+  --radius-lg:18px;
+  --radius-md:12px;
+  --radius-sm:8px;
+  --shadow-card: 0 1px 2px rgba(20,30,50,.04), 0 12px 32px -16px rgba(20,30,50,.18);
+  --shadow-pop: 0 8px 24px -8px rgba(43,89,255,.35);
+  --font-display:'Space Grotesk', system-ui, sans-serif;
+  --font-body:'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono:'JetBrains Mono', 'SFMono-Regular', Menlo, monospace;
+}
+
+:root[data-theme="dark"]{
+  --bg:#0a0e16;
+  --bg-blob-1: rgba(91,140,255,.14);
+  --bg-blob-2: rgba(255,209,102,.08);
+  --grid-line: rgba(91,140,255,.09);
+  --surface:#121826;
+  --surface-2:#0d1220;
+  --border:#232d40;
+  --ink:#e8edf7;
+  --ink-soft:#93a1b8;
+  --ink-faint:#5c6a83;
+  --accent:#5b8cff;
+  --accent-ink:#0a0e16;
+  --accent-soft:#182449;
+  --mark:#ffd166;
+  --remainder:#ff6b81;
+  --remainder-soft:#2a1620;
+  --success:#3ddc84;
+  --shadow-card: 0 1px 2px rgba(0,0,0,.3), 0 20px 44px -20px rgba(0,0,0,.6);
+  --shadow-pop: 0 8px 28px -8px rgba(91,140,255,.45);
+}
+
+*, *::before, *::after{ box-sizing:border-box; }
+
+/* ============================= BASE ============================= */
+html{ color-scheme: light; }
+html[data-theme="dark"]{ color-scheme: dark; }
+
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:var(--font-body);
+  color:var(--ink);
+  background:
+    radial-gradient(60ch 60ch at 8% -10%, var(--bg-blob-1), transparent 60%),
+    radial-gradient(50ch 50ch at 110% 10%, var(--bg-blob-2), transparent 60%),
+    repeating-linear-gradient(0deg, var(--grid-line) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 32px),
+    var(--bg);
+  background-attachment: fixed;
+  transition: background-color .35s ease, color .35s ease;
+  padding: clamp(1.25rem, 4vw, 3rem) 1rem 4rem;
+  display:flex;
+  justify-content:center;
+}
+
+::selection{ background:var(--accent); color:var(--accent-ink); }
+
+::-webkit-scrollbar{ width:10px; height:10px; }
+::-webkit-scrollbar-track{ background:transparent; }
+::-webkit-scrollbar-thumb{ background:var(--border); border-radius:10px; }
+::-webkit-scrollbar-thumb:hover{ background:var(--ink-faint); }
+
+:focus-visible{
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.wrap{ width:100%; max-width: 720px; }
+
+/* ============================= HEADER ============================= */
+.page-header{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:1rem;
+  margin-bottom: 1.75rem;
+}
+
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:.72rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--accent);
+  font-weight:600;
+  display:flex;
+  align-items:center;
+  gap:.5rem;
+  margin-bottom:.4rem;
+}
+.eyebrow::before{
+  content:"";
+  width:7px; height:7px;
+  border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 0 4px var(--accent-soft);
+}
+
+h1{
+  font-family:var(--font-display);
+  font-size: clamp(1.75rem, 4vw, 2.4rem);
+  line-height:1.08;
+  margin:0 0 .5rem;
+  font-weight:700;
+  letter-spacing:-.01em;
+  background: linear-gradient(105deg, var(--ink) 35%, var(--accent) 120%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+
+.subtitle{
+  margin:0;
+  color:var(--ink-soft);
+  font-size:.95rem;
+  max-width:42ch;
+}
+
+.header-controls{ display:flex; gap:.5rem; flex-shrink:0; }
+
+.icon-btn{
+  width:2.6rem; height:2.6rem;
+  border-radius:50%;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--ink);
+  cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:var(--shadow-card);
+  transition: transform .18s ease, border-color .18s ease, background .3s ease;
+  font-size:1.1rem;
+}
+.icon-btn:hover{ transform:translateY(-2px); border-color:var(--accent); }
+.icon-btn:active{ transform:translateY(0); }
+.icon-btn svg{ width:19px; height:19px; }
+.sun-icon{ display:none; }
+:root[data-theme="dark"] .sun-icon{ display:block; }
+:root[data-theme="dark"] .moon-icon{ display:none; }
+
+/* ============================= CARD SHELL ============================= */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius-lg);
+  padding: clamp(1.25rem, 3.5vw, 2rem);
+  box-shadow:var(--shadow-card);
+  transition: background-color .35s ease, border-color .35s ease;
+}
+
+.card + .card{ margin-top:1.25rem; }
+
+.card.shake{ animation: shake .42s cubic-bezier(.36,.07,.19,.97); }
+@keyframes shake{
+  10%,90%{ transform:translate3d(-1px,0,0); }
+  20%,80%{ transform:translate3d(2px,0,0); }
+  30%,50%,70%{ transform:translate3d(-4px,0,0); }
+  40%,60%{ transform:translate3d(4px,0,0); }
+}
+
+/* ============================= FORM ============================= */
+.field-row{
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:1rem;
+}
+
+.field{ display:flex; flex-direction:column; gap:.45rem; }
+
+.field label{
+  font-size:.78rem;
+  font-weight:600;
+  color:var(--ink-soft);
+  letter-spacing:.02em;
+}
+
+.field input{
+  font-family:var(--font-mono);
+  font-size:1.02rem;
+  padding:.7rem .85rem;
+  border-radius:var(--radius-sm);
+  border:1.5px solid var(--border);
+  background:var(--surface-2);
+  color:var(--ink);
+  transition: border-color .18s ease, box-shadow .18s ease, background .3s ease;
+}
+.field input::placeholder{ color:var(--ink-faint); }
+.field input:focus{
+  border-color:var(--accent);
+  box-shadow:0 0 0 4px var(--accent-soft);
+  outline:none;
+  background:var(--surface);
+}
+
+.preview-line{
+  margin:.85rem 0 0;
+  font-size:.82rem;
+  color:var(--ink-soft);
+  font-family:var(--font-mono);
+  min-height:1.2em;
+}
+.preview-line strong{ color:var(--ink); font-weight:600; }
+
+.error-msg{
+  margin-top:.75rem;
+  padding:.6rem .85rem;
+  background:var(--remainder-soft);
+  color:var(--remainder);
+  border-radius:var(--radius-sm);
+  font-size:.85rem;
+  font-weight:600;
+}
+.error-msg[hidden]{ display:none; }
+
+.preset-row{
+  display:flex; flex-wrap:wrap; gap:.5rem;
+  margin-top:1.1rem;
+}
+
+.preset-chip{
+  font-family:var(--font-mono);
+  font-size:.76rem;
+  padding:.4rem .7rem;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--surface-2);
+  color:var(--ink-soft);
+  cursor:pointer;
+  transition: all .16s ease;
+}
+.preset-chip:hover{ border-color:var(--accent); color:var(--accent); transform:translateY(-1px); }
+
+.controls-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  margin-top:1.5rem;
+  flex-wrap:wrap;
+}
+
+.toggle-field{ display:flex; align-items:center; gap:.55rem; }
+.toggle-field span{ font-size:.82rem; color:var(--ink-soft); font-weight:500; }
+
+.switch{ position:relative; width:2.5rem; height:1.4rem; flex-shrink:0; }
+.switch input{ position:absolute; inset:0; opacity:0; cursor:pointer; margin:0; }
+.switch .track{
+  position:absolute; inset:0;
+  background:var(--border);
+  border-radius:999px;
+  transition: background .2s ease;
+}
+.switch .thumb{
+  position:absolute; top:2px; left:2px;
+  width:calc(1.4rem - 4px); height:calc(1.4rem - 4px);
+  background:var(--surface);
+  border-radius:50%;
+  box-shadow:0 1px 3px rgba(0,0,0,.3);
+  transition: transform .22s cubic-bezier(.4,0,.2,1);
+}
+.switch input:checked + .track{ background:var(--accent); }
+.switch input:checked + .track + .thumb{ transform:translateX(1.1rem); }
+.switch input:focus-visible + .track{ outline:2.5px solid var(--accent); outline-offset:2px; }
+
+.divide-btn{
+  font-family:var(--font-body);
+  font-weight:700;
+  font-size:.95rem;
+  color:var(--accent-ink);
+  background:linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 70%, #7c3aed));
+  border:none;
+  padding:.8rem 1.6rem;
+  border-radius:var(--radius-md);
+  cursor:pointer;
+  box-shadow:var(--shadow-pop);
+  display:inline-flex; align-items:center; gap:.5rem;
+  transition: transform .15s ease, box-shadow .15s ease, opacity .2s ease;
+}
+.divide-btn:hover{ transform:translateY(-2px); }
+.divide-btn:active{ transform:translateY(0); }
+.divide-btn:disabled{ opacity:.55; cursor:not-allowed; transform:none; }
+.divide-btn svg{ width:16px; height:16px; }
+
+/* ============================= RESULT AREA ============================= */
+.result-area{
+  margin-top:1.25rem;
+  opacity:0;
+  transform:translateY(8px);
+  max-height:0;
+  overflow:hidden;
+  transition: opacity .4s ease, transform .4s ease;
+}
+.result-area.visible{
+  opacity:1;
+  transform:translateY(0);
+  max-height:none;
+  overflow:visible;
+}
+.result-area[hidden]{ display:block; }
+
+.narration-bar{
+  display:flex;
+  align-items:center;
+  gap:.75rem;
+  margin-bottom:1.1rem;
+}
+.narration-dot{
+  width:.55rem; height:.55rem;
+  border-radius:50%;
+  background:var(--accent);
+  flex-shrink:0;
+  box-shadow:0 0 0 5px var(--accent-soft);
+  animation: pulseDot 1.6s ease infinite;
+}
+@keyframes pulseDot{ 50%{ transform:scale(1.25); } }
+
+#narrationText{
+  font-size:.88rem;
+  font-weight:600;
+  color:var(--ink);
+  font-family:var(--font-mono);
+}
+
+.progress-track{
+  height:3px;
+  border-radius:3px;
+  background:var(--border);
+  overflow:hidden;
+  margin-bottom:1.5rem;
+}
+.progress-fill{
+  height:100%;
+  width:0%;
+  background:linear-gradient(90deg, var(--accent), var(--mark));
+  transition: width .35s ease;
+}
+
+/* ============================= TABLEAU ============================= */
+.grid-wrap{
+  position:relative;
+  overflow-x:auto;
+  overflow-y:visible;
+  padding-bottom:.5rem;
+}
+
+.tableau{
+  display:grid;
+  align-items:stretch;
+  gap:.3rem .55rem;
+  font-family:var(--font-mono);
+  min-width:min-content;
+}
+
+.cell{
+  min-height:2.7rem;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:.2rem .3rem;
+  font-size:1.05rem;
+  position:relative;
+}
+
+.label-cell{
+  justify-content:flex-end;
+  text-align:right;
+  font-family:var(--font-body);
+  font-size:.72rem;
+  font-weight:700;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--ink-faint);
+  padding-right:.6rem;
+}
+
+.root-cell{
+  font-weight:700;
+  color:var(--accent);
+}
+.tableau > .root-cell:nth-child(2){
+  border-right:2px solid var(--ink);
+  border-bottom:2px solid var(--ink);
+}
+.root-cell.blank{ border:none; }
+
+.top-cell{ font-weight:600; }
+
+.mid-cell{ color:var(--ink-soft); font-size:.95rem; }
+.mid-cell.dash .cell-value{ color:var(--ink-faint); }
+
+.bottom-cell{ font-weight:700; }
+
+.row-rule{ border-top:2px solid var(--ink); }
+
+.cell-value{
+  display:inline-block;
+  opacity:0;
+  transform:scale(.4);
+}
+.cell-value.shown{
+  opacity:1;
+  transform:scale(1);
+  transition: transform .38s cubic-bezier(.34,1.56,.64,1), opacity .2s ease;
+}
+
+.cell.flash{ border-radius:6px; }
+.cell.flash .cell-value{ animation:none; }
+.cell.flash::after{
+  content:"";
+  position:absolute; inset:-4px;
+  border-radius:8px;
+  background:var(--accent-soft);
+  box-shadow:0 0 0 0 var(--mark);
+  animation: flashGlow .6s ease;
+  z-index:-1;
+}
+@keyframes flashGlow{
+  0%{ opacity:1; box-shadow:0 0 0 3px var(--mark); }
+  100%{ opacity:0; box-shadow:0 0 0 0 transparent; }
+}
+
+.remainder-cell{ color:var(--remainder); }
+.remainder-cell .cell-value::after{
+  content:" R";
+  font-size:.55em;
+  color:var(--ink-faint);
+  font-weight:600;
+  margin-left:1px;
+}
+
+.arrow-layer{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  overflow:visible;
+}
+.flow-path{
+  fill:none;
+  stroke:var(--accent);
+  stroke-width:2.25;
+  stroke-linecap:round;
+}
+.arrow-layer marker path{ fill:var(--accent); }
+
+/* ============================= SUMMARY ============================= */
+.summary-card{
+  margin-top:1.25rem;
+  opacity:0;
+  transform:translateY(6px);
+  transition: opacity .45s ease, transform .45s ease;
+  pointer-events:none;
+}
+.summary-card.visible{ opacity:1; transform:translateY(0); pointer-events:auto; }
+
+.result-line{
+  display:flex;
+  align-items:baseline;
+  gap:.75rem;
+  padding:.55rem 0;
+  border-bottom:1px dashed var(--border);
+  flex-wrap:wrap;
+}
+.result-line:last-of-type{ border-bottom:none; }
+
+.result-label{
+  font-size:.72rem;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:.06em;
+  color:var(--ink-faint);
+  width:6.5rem;
+  flex-shrink:0;
+}
+
+.result-value{
+  font-family:var(--font-mono);
+  font-size:1.15rem;
+  font-weight:600;
+  color:var(--ink);
+}
+.remainder-text{ color:var(--remainder); }
+
+.check-line{
+  margin-top:.85rem;
+  font-size:.8rem;
+  color:var(--ink-soft);
+  font-family:var(--font-mono);
+  display:flex;
+  align-items:center;
+  gap:.4rem;
+}
+.check-line::before{
+  content:"✓";
+  color:var(--success);
+  font-weight:700;
+}
+
+.summary-actions{
+  display:flex; gap:.6rem;
+  margin-top:1.25rem;
+}
+
+.ghost-btn{
+  font-family:var(--font-body);
+  font-size:.82rem;
+  font-weight:600;
+  color:var(--ink);
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  padding:.55rem 1rem;
+  border-radius:var(--radius-sm);
+  cursor:pointer;
+  display:inline-flex; align-items:center; gap:.4rem;
+  transition: border-color .16s ease, transform .16s ease;
+}
+.ghost-btn:hover{ border-color:var(--accent); transform:translateY(-1px); }
+.ghost-btn:disabled{ opacity:.5; cursor:not-allowed; transform:none; }
+.ghost-btn svg{ width:14px; height:14px; }
+
+/* ============================= HISTORY ============================= */
+.history-panel{ margin-top:1.25rem; }
+.history-panel[hidden]{ display:none; }
+.history-title{
+  font-size:.72rem;
+  font-weight:700;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--ink-faint);
+  margin:0 0 .65rem;
+}
+.history-list{ display:flex; flex-direction:column; gap:.5rem; }
+.history-chip{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:.75rem;
+  width:100%;
+  text-align:left;
+  padding:.6rem .8rem;
+  border-radius:var(--radius-sm);
+  border:1px solid var(--border);
+  background:var(--surface-2);
+  cursor:pointer;
+  transition: border-color .16s ease, background .16s ease;
+  font-family:var(--font-mono);
+}
+.history-chip:hover{ border-color:var(--accent); background:var(--accent-soft); }
+.hc-label{ font-size:.78rem; color:var(--ink-soft); }
+.hc-result{ font-size:.78rem; color:var(--ink); font-weight:600; flex-shrink:0; }
+
+/* ============================= FOOTER ============================= */
+.page-footer{
+  margin-top:1.75rem;
+  text-align:center;
+  font-size:.78rem;
+  color:var(--ink-faint);
+}
+
+/* ============================= RESPONSIVE ============================= */
+@media (max-width: 560px){
+  .field-row{ grid-template-columns:1fr; }
+  .label-cell{ display:none; }
+  .tableau{ grid-template-columns: minmax(2.6rem,3rem) repeat(var(--cols), minmax(2.6rem,1fr)) !important; }
+  .result-label{ width:5.2rem; }
+  .controls-row{ flex-direction:column; align-items:flex-start; }
+  .divide-btn{ width:100%; justify-content:center; }
+}
+
+/* ============================= MOTION SAFETY ============================= */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration:.001ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="page-header">
+    <div>
+      <div class="eyebrow">P(x) ÷ (x − a)</div>
+      <h1>Synthetic Division</h1>
+      <p class="subtitle">Divide a polynomial by a linear factor and watch each bring-down, multiply, and add happen in order.</p>
+    </div>
+    <div class="header-controls">
+      <button type="button" class="icon-btn" id="themeToggle" aria-pressed="false" aria-label="Toggle dark mode">
+        <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="card" id="calculatorCard">
+    <form id="calcForm" novalidate>
+      <div class="field-row">
+        <div class="field">
+          <label for="coeffs">Coefficients (highest degree first)</label>
+          <input type="text" id="coeffs" inputmode="decimal" placeholder="1, -2, -5, 6" value="1, -2, -5, 6" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="root">Root of the divisor (x − a)</label>
+          <input type="text" id="root" inputmode="decimal" placeholder="1" value="1" autocomplete="off">
+        </div>
+      </div>
+
+      <p class="preview-line" id="previewLine"></p>
+      <p class="error-msg" id="errorMsg" hidden></p>
+
+      <div class="preset-row" id="presetRow"></div>
+
+      <div class="controls-row">
+        <label class="toggle-field">
+          <span class="switch">
+            <input type="checkbox" id="animateToggle" checked>
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </span>
+          <span>Animate steps</span>
+        </label>
+        <button type="submit" class="divide-btn" id="divideBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><circle cx="12" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="12" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>
+          Divide
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="result-area" id="resultArea" hidden>
+    <div class="card">
+      <div class="narration-bar">
+        <span class="narration-dot" id="narrationDot"></span>
+        <span id="narrationText">Ready.</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+      <div class="grid-wrap" id="gridWrap">
+        <div class="tableau" id="tableau" role="img" aria-label="Synthetic division tableau"></div>
+        <svg class="arrow-layer" id="arrowLayer" aria-hidden="true">
+          <defs>
+            <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z"></path>
+            </marker>
+          </defs>
+        </svg>
+      </div>
+    </div>
+
+    <div class="card summary-card" id="summaryCard">
+      <div class="result-line">
+        <span class="result-label">Quotient</span>
+        <span class="result-value" id="quotientOut"></span>
+      </div>
+      <div class="result-line">
+        <span class="result-label">Remainder</span>
+        <span class="result-value remainder-text" id="remainderOut"></span>
+      </div>
+      <p class="check-line" id="checkOut"></p>
+      <div class="summary-actions">
+        <button type="button" class="ghost-btn" id="replayBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+          Replay
+        </button>
+        <button type="button" class="ghost-btn" id="copyBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span id="copyBtnLabel">Copy result</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="card history-panel" id="historyPanel" hidden>
+      <p class="history-title">Recent</p>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <p class="page-footer">Works entirely in your browser — nothing is sent anywhere.</p>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------------------- element refs ---------------------------- */
+  const els = {
+    form: document.getElementById('calcForm'),
+    coeffs: document.getElementById('coeffs'),
+    root: document.getElementById('root'),
+    previewLine: document.getElementById('previewLine'),
+    error: document.getElementById('errorMsg'),
+    card: document.getElementById('calculatorCard'),
+    presetRow: document.getElementById('presetRow'),
+    animateToggle: document.getElementById('animateToggle'),
+    divideBtn: document.getElementById('divideBtn'),
+    resultArea: document.getElementById('resultArea'),
+    narrationText: document.getElementById('narrationText'),
+    progressFill: document.getElementById('progressFill'),
+    gridWrap: document.getElementById('gridWrap'),
+    grid: document.getElementById('tableau'),
+    svg: document.getElementById('arrowLayer'),
+    summary: document.getElementById('summaryCard'),
+    quotientOut: document.getElementById('quotientOut'),
+    remainderOut: document.getElementById('remainderOut'),
+    checkOut: document.getElementById('checkOut'),
+    replayBtn: document.getElementById('replayBtn'),
+    copyBtn: document.getElementById('copyBtn'),
+    copyBtnLabel: document.getElementById('copyBtnLabel'),
+    historyPanel: document.getElementById('historyPanel'),
+    historyList: document.getElementById('historyList'),
+    themeToggle: document.getElementById('themeToggle'),
+  };
+
+  const PRESETS = [
+    { label:'x³ − 2x² − 5x + 6', coeffs:[1,-2,-5,6], root:1 },
+    { label:'x⁴ − 1',            coeffs:[1,0,0,0,-1], root:1 },
+    { label:'2x³ + 3x² − 1',     coeffs:[2,3,0,-1],   root:-2 },
+    { label:'x³ + 6x² + 11x + 6',coeffs:[1,6,11,6],   root:-3 },
+  ];
+
+  let currentData = null;      // {root, topRow, middleRow, bottomRow}
+  let topCells = [], midCells = [], bottomCells = [];
+  let animating = false;
+  let animationDone = false;
+  let lastQuotientPlain = '', lastRemainderStr = '';
+  let historyData = [];
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------------------------- helpers ---------------------------- */
+  function formatNum(n){
+    if (Object.is(n, -0)) n = 0;
+    const rounded = Math.round((n + Number.EPSILON) * 1e6) / 1e6;
+    return rounded.toString();
+  }
+
+  function divisorLabel(root){
+    if (root === 0) return 'x';
+    return root > 0 ? `x − ${formatNum(root)}` : `x + ${formatNum(Math.abs(root))}`;
+  }
+
+  function wait(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+  function debounce(fn, ms){
+    let t;
+    return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+  }
+
+  /* ---------------------------- validation ---------------------------- */
+  function parseCoeffs(str){
+    return str.split(',').map(s => s.trim()).filter(s => s.length > 0).map(Number);
+  }
+
+  function validate(){
+    const coeffsRaw = els.coeffs.value;
+    const rootRaw = els.root.value;
+    if (coeffsRaw.trim() === '') return { error: "Enter the polynomial's coefficients." };
+    if (rootRaw.trim() === '') return { error: 'Enter a divisor root.' };
+    const topRow = parseCoeffs(coeffsRaw);
+    const root = parseFloat(rootRaw);
+    if (topRow.some(n => Number.isNaN(n))) return { error: 'Coefficients must be valid numbers, separated by commas.' };
+    if (Number.isNaN(root)) return { error: 'The root must be a valid number.' };
+    if (topRow.length < 2) return { error: 'Enter at least two coefficients (degree 1 or higher).' };
+    if (topRow[0] === 0) return { error: "The leading coefficient can't be zero." };
+    return { topRow, root };
+  }
+
+  function showError(msg){
+    els.error.textContent = msg;
+    els.error.hidden = false;
+    els.card.classList.remove('shake');
+    void els.card.offsetWidth;
+    els.card.classList.add('shake');
+  }
+
+  function hideError(){
+    els.error.hidden = true;
+    els.error.textContent = '';
+  }
+
+  function updatePreview(){
+    const rootRaw = els.root.value.trim();
+    const coeffsRaw = els.coeffs.value.trim();
+    if (rootRaw === '' || coeffsRaw === '' || Number.isNaN(parseFloat(rootRaw))){
+      els.previewLine.innerHTML = '';
+      return;
+    }
+    const root = parseFloat(rootRaw);
+    const n = parseCoeffs(coeffsRaw).filter(v => !Number.isNaN(v)).length;
+    els.previewLine.innerHTML = `Dividing a degree-${Math.max(n - 1, 0)} polynomial by <strong>(${divisorLabel(root)})</strong>`;
+  }
+
+  /* ---------------------------- quotient formatting ---------------------------- */
+  function buildQuotient(bottomRow){
+    const remainder = bottomRow[bottomRow.length - 1];
+    const coeffs = bottomRow.slice(0, -1);
+    let degree = coeffs.length - 1;
+    if (coeffs.length === 0) return { html: '0', plain: '0', remainder };
+
+    let html = '', plain = '', firstTerm = true;
+    coeffs.forEach((coeff) => {
+      if (coeff === 0){ degree--; return; }
+      const negative = coeff < 0;
+      const absC = Math.abs(coeff);
+      let termHtml = '', termPlain = '';
+
+      if (!firstTerm){
+        termHtml += negative ? ' − ' : ' + ';
+        termPlain += negative ? ' - ' : ' + ';
+      } else if (negative){
+        termHtml += '−';
+        termPlain += '-';
+      }
+
+      if (absC !== 1 || degree === 0){
+        termHtml += formatNum(absC);
+        termPlain += formatNum(absC);
+      }
+      if (degree > 0){
+        termHtml += 'x';
+        termPlain += 'x';
+        if (degree > 1){
+          termHtml += `<sup>${degree}</sup>`;
+          termPlain += `^${degree}`;
+        }
+      }
+
+      html += termHtml;
+      plain += termPlain;
+      firstTerm = false;
+      degree--;
+    });
+
+    if (html === ''){ html = '0'; plain = '0'; }
+    return { html, plain, remainder };
+  }
+
+  /* ---------------------------- tableau build ---------------------------- */
+  function makeCell(text, className){
+    const div = document.createElement('div');
+    div.className = className;
+    const span = document.createElement('span');
+    span.className = 'cell-value';
+    span.textContent = text;
+    if (!className.includes('pending')) span.classList.add('shown');
+    div.appendChild(span);
+    return div;
+  }
+
+  function clearArrows(){
+    els.svg.querySelectorAll('path.flow-path').forEach(p => p.remove());
+  }
+
+  function buildTableau(topRow, root){
+    const N = topRow.length;
+    els.grid.innerHTML = '';
+    els.grid.style.setProperty('--cols', N);
+    els.grid.style.gridTemplateColumns = `minmax(6.5rem,8rem) minmax(3rem,3.5rem) repeat(${N}, minmax(3.2rem,1fr))`;
+
+    topCells = []; midCells = []; bottomCells = [];
+
+    // Row 1: coefficients
+    els.grid.appendChild(makeCell('Coefficients', 'cell label-cell'));
+    els.grid.appendChild(makeCell(formatNum(root), 'cell root-cell'));
+    topRow.forEach(v => {
+      const c = makeCell(formatNum(v), 'cell top-cell');
+      topCells.push(c);
+      els.grid.appendChild(c);
+    });
+
+    // Row 2: multiply
+    els.grid.appendChild(makeCell('× root', 'cell label-cell'));
+    els.grid.appendChild(makeCell('', 'cell root-cell blank'));
+    topRow.forEach((_, i) => {
+      const c = i === 0
+        ? makeCell('—', 'cell mid-cell dash')
+        : makeCell('', 'cell mid-cell pending');
+      midCells.push(c);
+      els.grid.appendChild(c);
+    });
+
+    // Row 3: result
+    els.grid.appendChild(makeCell('Result', 'cell label-cell row-rule'));
+    els.grid.appendChild(makeCell('', 'cell root-cell blank row-rule'));
+    topRow.forEach(() => {
+      const c = makeCell('', 'cell bottom-cell pending row-rule');
+      bottomCells.push(c);
+      els.grid.appendChild(c);
+    });
+
+    clearArrows();
+    animationDone = false;
+    els.progressFill.style.width = '0%';
+    els.summary.classList.remove('visible');
+  }
+
+  function revealCell(cellEl, text, isRemainder){
+    const span = cellEl.querySelector('.cell-value');
+    span.textContent = text;
+    cellEl.classList.remove('pending');
+    requestAnimationFrame(() => span.classList.add('shown'));
+    if (isRemainder) cellEl.classList.add('remainder-cell');
+  }
+
+  function pulse(el){
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    el.classList.add('flash');
+  }
+
+  function resetTableauValues(){
+    midCells.forEach((c, i) => {
+      if (i === 0) return;
+      c.classList.add('pending');
+      const span = c.querySelector('.cell-value');
+      span.textContent = '';
+      span.classList.remove('shown');
+    });
+    bottomCells.forEach((c) => {
+      c.classList.add('pending');
+      c.classList.remove('remainder-cell');
+      const span = c.querySelector('.cell-value');
+      span.textContent = '';
+      span.classList.remove('shown');
+    });
+    clearArrows();
+    els.summary.classList.remove('visible');
+    els.progressFill.style.width = '0%';
+    animationDone = false;
+  }
+
+  /* ---------------------------- arrows ---------------------------- */
+  function relPoint(el){
+    const wrapRect = els.gridWrap.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return { x: r.left - wrapRect.left + r.width / 2, y: r.top - wrapRect.top + r.height / 2 };
+  }
+
+  function drawArrow(fromEl, toEl, animate){
+    const p1 = relPoint(fromEl);
+    const p2 = relPoint(toEl);
+    const dx = p2.x - p1.x;
+    const c1x = p1.x + dx * 0.15, c1y = p1.y - 26;
+    const c2x = p2.x - dx * 0.15, c2y = p2.y + 14;
+    const d = `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('class', 'flow-path');
+    path.setAttribute('marker-end', 'url(#arrowHead)');
+    els.svg.appendChild(path);
+
+    let len = 0;
+    try { len = path.getTotalLength(); } catch (e) { len = 0; }
+
+    if (animate && len > 0){
+      path.style.strokeDasharray = String(len);
+      path.style.strokeDashoffset = String(len);
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          path.style.transition = 'stroke-dashoffset 480ms ease';
+          path.style.strokeDashoffset = '0';
+        });
+      });
+    } else {
+      path.style.strokeDasharray = String(len);
+      path.style.strokeDashoffset = '0';
+    }
+    return path;
+  }
+
+  function redrawArrowsInstant(){
+    if (!currentData) return;
+    clearArrows();
+    for (let i = 1; i < currentData.topRow.length; i++){
+      drawArrow(bottomCells[i - 1], midCells[i], false);
+    }
+  }
+
+  /* ---------------------------- animation sequence ---------------------------- */
+  function setNarration(text){
+    els.narrationText.textContent = text;
+  }
+
+  function updateProgress(frac){
+    els.progressFill.style.width = `${Math.round(frac * 100)}%`;
+  }
+
+  async function runStep(step, animate){
+    const { root, topRow, middleRow, bottomRow } = currentData;
+
+    if (step.type === 'drop'){
+      setNarration('Bring down the leading coefficient.');
+      revealCell(bottomCells[0], formatNum(bottomRow[0]), false);
+      pulse(bottomCells[0]);
+    } else if (step.type === 'multiply'){
+      const val = middleRow[step.to];
+      setNarration(`Multiply ${formatNum(bottomRow[step.from])} × ${formatNum(root)} = ${formatNum(val)}`);
+      drawArrow(bottomCells[step.from], midCells[step.to], animate);
+      revealCell(midCells[step.to], formatNum(val), false);
+      pulse(bottomCells[step.from]);
+      pulse(midCells[step.to]);
+    } else if (step.type === 'add'){
+      const i = step.i;
+      const val = bottomRow[i];
+      const isLast = i === topRow.length - 1;
+      setNarration(`Add ${formatNum(topRow[i])} + ${formatNum(middleRow[i])} = ${formatNum(val)}${isLast ? '  →  remainder' : ''}`);
+      revealCell(bottomCells[i], formatNum(val), isLast);
+      pulse(topCells[i]);
+      pulse(midCells[i]);
+      pulse(bottomCells[i]);
+    }
+  }
+
+  async function runSequence(){
+    animating = true;
+    toggleControlsDuring(true);
+
+    const { topRow } = currentData;
+    const N = topRow.length;
+    const steps = [{ type: 'drop', i: 0 }];
+    for (let i = 1; i < N; i++){
+      steps.push({ type: 'multiply', from: i - 1, to: i });
+      steps.push({ type: 'add', i });
+    }
+
+    const animate = els.animateToggle.checked && !reduceMotion;
+    const stepDelay = animate ? 620 : 0;
+
+    for (let s = 0; s < steps.length; s++){
+      await runStep(steps[s], animate);
+      updateProgress((s + 1) / steps.length);
+      if (animate) await wait(stepDelay);
+    }
+
+    finishSequence();
+    animating = false;
+    toggleControlsDuring(false);
+  }
+
+  function finishSequence(){
+    animationDone = true;
+    setNarration('Done — quotient and remainder revealed.');
+    const { html, plain, remainder } = buildQuotient(currentData.bottomRow.slice());
+    lastQuotientPlain = plain;
+    lastRemainderStr = formatNum(remainder);
+
+    els.quotientOut.innerHTML = html;
+    els.remainderOut.textContent = lastRemainderStr;
+    els.checkOut.textContent = `Remainder Theorem check: P(${formatNum(currentData.root)}) = ${lastRemainderStr}`;
+    els.summary.classList.add('visible');
+
+    addToHistory(plain, lastRemainderStr);
+  }
+
+  function toggleControlsDuring(disabled){
+    els.divideBtn.disabled = disabled;
+    els.replayBtn.disabled = disabled;
+  }
+
+  /* ---------------------------- calculate / replay ---------------------------- */
+  function calculate(){
+    if (animating) return;
+    const result = validate();
+    if (result.error){ showError(result.error); return; }
+    hideError();
+
+    const { topRow, root } = result;
+    const middleRow = [undefined];
+    const bottomRow = [topRow[0]];
+    for (let i = 1; i < topRow.length; i++){
+      const m = bottomRow[i - 1] * root;
+      middleRow.push(m);
+      bottomRow.push(topRow[i] + m);
+    }
+    currentData = { root, topRow, middleRow, bottomRow };
+
+    buildTableau(topRow, root);
+    els.resultArea.hidden = false;
+    requestAnimationFrame(() => {
+      els.resultArea.classList.add('visible');
+      requestAnimationFrame(() => runSequence());
+    });
+  }
+
+  function replay(){
+    if (!currentData || animating) return;
+    resetTableauValues();
+    runSequence();
+  }
+
+  /* ---------------------------- history ---------------------------- */
+  function addToHistory(quotientPlain, remainderStr){
+    const entry = {
+      coeffs: currentData.topRow.slice(),
+      root: currentData.root,
+      label: `[${currentData.topRow.map(formatNum).join(', ')}] ÷ ${divisorLabel(currentData.root)}`,
+      quotient: quotientPlain,
+      remainder: remainderStr,
+    };
+    historyData.unshift(entry);
+    historyData = historyData.slice(0, 5);
+    renderHistory();
+  }
+
+  function renderHistory(){
+    els.historyList.innerHTML = '';
+    if (historyData.length === 0){ els.historyPanel.hidden = true; return; }
+    els.historyPanel.hidden = false;
+    historyData.forEach((h) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'history-chip';
+      chip.innerHTML = `<span class="hc-label">${h.label}</span><span class="hc-result">Q: ${h.quotient} · R: ${h.remainder}</span>`;
+      chip.addEventListener('click', () => {
+        els.coeffs.value = h.coeffs.join(', ');
+        els.root.value = formatNum(h.root);
+        updatePreview();
+        calculate();
+      });
+      els.historyList.appendChild(chip);
+    });
+  }
+
+  /* ---------------------------- presets ---------------------------- */
+  function renderPresets(){
+    els.presetRow.innerHTML = '';
+    PRESETS.forEach((p) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'preset-chip';
+      chip.textContent = `${p.label}  ÷  ${divisorLabel(p.root)}`;
+      chip.addEventListener('click', () => {
+        els.coeffs.value = p.coeffs.join(', ');
+        els.root.value = String(p.root);
+        updatePreview();
+        calculate();
+      });
+      els.presetRow.appendChild(chip);
+    });
+  }
+
+  /* ---------------------------- copy ---------------------------- */
+  function copyResult(){
+    const text = `Quotient: ${lastQuotientPlain}\nRemainder: ${lastRemainderStr}`;
+    if (!navigator.clipboard){ return; }
+    navigator.clipboard.writeText(text).then(() => {
+      const original = els.copyBtnLabel.textContent;
+      els.copyBtnLabel.textContent = 'Copied!';
+      setTimeout(() => { els.copyBtnLabel.textContent = original; }, 1400);
+    }).catch(() => {});
+  }
+
+  /* ---------------------------- theme ---------------------------- */
+  function initTheme(){
+    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+    els.themeToggle.setAttribute('aria-pressed', String(prefersDark));
+  }
+
+  els.themeToggle.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    els.themeToggle.setAttribute('aria-pressed', String(next === 'dark'));
+  });
+
+  /* ---------------------------- events ---------------------------- */
+  els.form.addEventListener('submit', (e) => { e.preventDefault(); calculate(); });
+  els.coeffs.addEventListener('input', updatePreview);
+  els.root.addEventListener('input', updatePreview);
+  els.replayBtn.addEventListener('click', replay);
+  els.copyBtn.addEventListener('click', copyResult);
+
+  window.addEventListener('resize', debounce(() => {
+    if (currentData && animationDone && !animating) redrawArrowsInstant();
+  }, 150));
+
+  /* ---------------------------- init ---------------------------- */
+  initTheme();
+  renderPresets();
+  updatePreview();
+  calculate();
+
+})();
+</script>
+</body>
+</html>

@@ -459,22 +459,6 @@ h1{
   margin-left:1px;
 }
 
-.arrow-layer{
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  pointer-events:none;
-  overflow:visible;
-}
-.flow-path{
-  fill:none;
-  stroke:var(--accent);
-  stroke-width:2.25;
-  stroke-linecap:round;
-}
-.arrow-layer marker path{ fill:var(--accent); }
-
 /* ============================= SUMMARY ============================= */
 .summary-card{
   margin-top:1.25rem;
@@ -672,13 +656,6 @@ h1{
 
       <div class="grid-wrap" id="gridWrap">
         <div class="tableau" id="tableau" role="img" aria-label="Synthetic division tableau"></div>
-        <svg class="arrow-layer" id="arrowLayer" aria-hidden="true">
-          <defs>
-            <marker id="arrowHead" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z"></path>
-            </marker>
-          </defs>
-        </svg>
       </div>
     </div>
 
@@ -733,7 +710,6 @@ h1{
     progressFill: document.getElementById('progressFill'),
     gridWrap: document.getElementById('gridWrap'),
     grid: document.getElementById('tableau'),
-    svg: document.getElementById('arrowLayer'),
     summary: document.getElementById('summaryCard'),
     quotientOut: document.getElementById('quotientOut'),
     remainderOut: document.getElementById('remainderOut'),
@@ -881,10 +857,6 @@ h1{
     return div;
   }
 
-  function clearArrows(){
-    els.svg.querySelectorAll('path.flow-path').forEach(p => p.remove());
-  }
-
   function buildTableau(topRow, root){
     const N = topRow.length;
     els.grid.innerHTML = '';
@@ -922,7 +894,6 @@ h1{
       els.grid.appendChild(c);
     });
 
-    clearArrows();
     animationDone = false;
     els.progressFill.style.width = '0%';
     els.summary.classList.remove('visible');
@@ -957,58 +928,9 @@ h1{
       span.textContent = '';
       span.classList.remove('shown');
     });
-    clearArrows();
     els.summary.classList.remove('visible');
     els.progressFill.style.width = '0%';
     animationDone = false;
-  }
-
-  /* ---------------------------- arrows ---------------------------- */
-  function relPoint(el){
-    const wrapRect = els.gridWrap.getBoundingClientRect();
-    const r = el.getBoundingClientRect();
-    return { x: r.left - wrapRect.left + r.width / 2, y: r.top - wrapRect.top + r.height / 2 };
-  }
-
-  function drawArrow(fromEl, toEl, animate){
-    const p1 = relPoint(fromEl);
-    const p2 = relPoint(toEl);
-    const dx = p2.x - p1.x;
-    const c1x = p1.x + dx * 0.15, c1y = p1.y - 26;
-    const c2x = p2.x - dx * 0.15, c2y = p2.y + 14;
-    const d = `M ${p1.x} ${p1.y} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${p2.x} ${p2.y}`;
-
-    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', d);
-    path.setAttribute('class', 'flow-path');
-    path.setAttribute('marker-end', 'url(#arrowHead)');
-    els.svg.appendChild(path);
-
-    let len = 0;
-    try { len = path.getTotalLength(); } catch (e) { len = 0; }
-
-    if (animate && len > 0){
-      path.style.strokeDasharray = String(len);
-      path.style.strokeDashoffset = String(len);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          path.style.transition = 'stroke-dashoffset 480ms ease';
-          path.style.strokeDashoffset = '0';
-        });
-      });
-    } else {
-      path.style.strokeDasharray = String(len);
-      path.style.strokeDashoffset = '0';
-    }
-    return path;
-  }
-
-  function redrawArrowsInstant(){
-    if (!currentData) return;
-    clearArrows();
-    for (let i = 1; i < currentData.topRow.length; i++){
-      drawArrow(bottomCells[i - 1], midCells[i], false);
-    }
   }
 
   /* ---------------------------- animation sequence ---------------------------- */
@@ -1030,7 +952,6 @@ h1{
     } else if (step.type === 'multiply'){
       const val = middleRow[step.to];
       setNarration(`Multiply ${formatNum(bottomRow[step.from])} × ${formatNum(root)} = ${formatNum(val)}`);
-      drawArrow(bottomCells[step.from], midCells[step.to], animate);
       revealCell(midCells[step.to], formatNum(val), false);
       pulse(bottomCells[step.from]);
       pulse(midCells[step.to]);
@@ -1205,10 +1126,6 @@ h1{
   els.root.addEventListener('input', updatePreview);
   els.replayBtn.addEventListener('click', replay);
   els.copyBtn.addEventListener('click', copyResult);
-
-  window.addEventListener('resize', debounce(() => {
-    if (currentData && animationDone && !animating) redrawArrowsInstant();
-  }, 150));
 
   /* ---------------------------- init ---------------------------- */
   initTheme();
